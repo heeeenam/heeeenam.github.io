@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>역사 인물 이동궤적 지도 (한민족대백과 연동)</title>
+  <!-- Leaflet 지도 CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      background: #f1f5f9;
+      color: #1e293b;
+    }
+
+    /* 상단 헤더 및 검색바 */
+    header {
+      background: #0f172a;
+      color: #ffffff;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+      z-index: 1000;
+    }
+    .header-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .header-title h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      letter-spacing: -0.3px;
+    }
+    .badge-sub {
+      background: #1e293b;
+      color: #93c5fd;
+      border: 1px solid #334155;
+      font-size: 0.75rem;
+      padding: 3px 8px;
+      border-radius: 12px;
+    }
+    #search-area {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    #search-input {
+      padding: 7px 12px;
+      border-radius: 6px;
+      border: 1px solid #475569;
+      background: #1e293b;
+      color: white;
+      width: 230px;
+      font-size: 0.9rem;
+    }
+    #search-input::placeholder { color: #94a3b8; }
+    #search-input:focus { outline: none; border-color: #3b82f6; }
+    .btn {
+      padding: 7px 13px;
+      border-radius: 6px;
+      border: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .btn-primary { background: #3b82f6; color: white; }
+    .btn-primary:hover { background: #2563eb; }
+    .btn-preset {
+      background: #334155;
+      color: #e2e8f0;
+      font-size: 0.78rem;
+      padding: 5px 9px;
+    }
+    .btn-preset:hover { background: #475569; }
+
+    /* 메인 레이아웃 */
+    #main {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* 좌측 패널 */
+    #sidebar {
+      width: 570px;
+      max-width: 54vw;
+      background: #ffffff;
+      border-right: 1px solid #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* 상태 알림바 */
+    #status-bar {
+      background: #eff6ff;
+      border-bottom: 1px solid #bfdbfe;
+      color: #1d4ed8;
+      padding: 7px 15px;
+      font-size: 0.8rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    #status-bar.error {
+      background: #fef2f2;
+      border-bottom-color: #fecaca;
+      color: #b91c1c;
+    }
+
+    /* 인물 요약 및 추출된 호칭 섹션 */
+    #person-info-box {
+      padding: 13px 16px;
+      border-bottom: 1px solid #e2e8f0;
+      background: #f8fafc;
+    }
+    .person-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+    #person-name {
+      margin: 0;
+      font-size: 1.22rem;
+      color: #0f172a;
+    }
+    #ency-link {
+      font-size: 0.78rem;
+      color: #2563eb;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    #ency-link:hover { text-decoration: underline; }
+    #person-summary {
+      margin: 5px 0 9px 0;
+      font-size: 0.83rem;
+      color: #475569;
+      line-height: 1.45;
+      max-height: 58px;
+      overflow-y: auto;
+    }
+
+    .alias-section-title {
+      font-size: 0.75rem;
+      font-weight: bold;
+      color: #64748b;
+      margin-bottom: 5px;
+    }
+    #alias-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .alias-tag {
+      background: #e0e7ff;
+      color: #3730a3;
+      border: 1px solid #c7d2fe;
+      font-size: 0.75rem;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-weight: 600;
+    }
+    .alias-tag span {
+      color: #6366f1;
+      font-weight: normal;
+      margin-right: 3px;
+    }
+
+    /* 표 컨트롤 바 */
+    .table-toolbar {
+      padding: 8px 16px;
+      background: #ffffff;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .table-toolbar-title {
+      font-size: 0.87rem;
+      font-weight: bold;
+      color: #0f172a;
+    }
+    .toolbar-actions {
+      display: flex;
+      gap: 6px;
+    }
+    .btn-sm {
+      padding: 4px 9px;
+      font-size: 0.76rem;
+      border-radius: 5px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #334155;
+      cursor: pointer;
+    }
+    .btn-sm:hover { background: #e2e8f0; }
+
+    /* 수동 행 추가 폼 */
+    #manual-add-form {
+      display: none;
+      padding: 9px 16px;
+      background: #fefce8;
+      border-bottom: 1px solid #fde047;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    #manual-add-form input {
+      padding: 5px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      font-size: 0.8rem;
+    }
+
+    /* 이동궤적 표 (Table) */
+    #table-wrapper {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.81rem;
+    }
+    thead th {
+      position: sticky;
+      top: 0;
+      background: #1e293b;
+      color: #f8fafc;
+      text-align: left;
+      padding: 9px 8px;
+      font-weight: 600;
+      white-space: nowrap;
+      z-index: 10;
+    }
+    tbody tr {
+      border-bottom: 1px solid #e2e8f0;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    tbody tr:hover { background: #eff6ff; }
+    tbody tr.active-row {
+      background: #dbeafe;
+      font-weight: 500;
+    }
+    tbody td {
+      padding: 8px 8px;
+      vertical-align: top;
+      line-height: 1.4;
+    }
+    .col-no { width: 42px; text-align: center; font-weight: bold; color: #2563eb; }
+    .col-year { width: 78px; font-weight: bold; color: #0f172a; white-space: nowrap; }
+    .col-type { width: 76px; white-space: nowrap; }
+    .col-place { width: 118px; color: #047857; font-weight: 600; }
+    .col-alias { width: 76px; }
+    .move-badge {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+    .move-badge.start { background: #dcfce7; color: #15803d; }
+    .move-badge.end { background: #fee2e2; color: #b91c1c; }
+    .mini-alias {
+      display: inline-block;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      color: #334155;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 0.72rem;
+    }
+    .col-desc { color: #334155; }
+
+    /* 우측 지도 영역 */
+    #map-container {
+      flex: 1;
+      position: relative;
+      height: 100%;
+    }
+    #map {
+      width: 100%;
+      height: 100%;
+    }
+    .map-overlay-box {
+      position: absolute;
+      bottom: 20px;
+      right: 15px;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 11px 14px;
+      font-size: 0.78rem;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.14);
+      z-index: 900;
+      min-width: 195px;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+    }
+    .dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .custom-num-marker {
+      background: #2563eb;
+      color: white;
+      border: 2px solid white;
+      border-radius: 50%;
+      text-align: center;
+      font-weight: bold;
+      font-size: 12px;
+      line-height: 22px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.35);
+    }
+    .custom-num-marker.start { background: #059669; }
+    .custom-num-marker.end { background: #dc2626; }
+
+    .arrow-icon {
+      color: #dc2626;
+      font-size: 15px;
+      font-weight: bold;
+      text-shadow: 0 0 3px #ffffff, 0 0 3px #ffffff;
+      line-height: 18px;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    @media (max-width: 900px) {
+      #main { flex-direction: column; }
+      #sidebar { width: 100%; max-width: 100%; height: 52%; border-right: none; border-bottom: 1px solid #cbd5e1; }
+      #map-container { height: 48%; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-title">
+      <h1>🧭 역사 인물 이동궤적 지도</h1>
+      <span class="badge-sub">한민족대백과 스크래핑 · 다중 호칭 · 이동경로 전용</span>
+    </div>
+    <div id="search-area">
+      <button class="btn btn-preset" onclick="quickSearch('이순신')">이순신</button>
+      <button class="btn btn-preset" onclick="quickSearch('정약용')">정약용(다산)</button>
+      <button class="btn btn-preset" onclick="quickSearch('김구')">김구(백범)</button>
+      <button class="btn btn-preset" onclick="quickSearch('안중근')">안중근</button>
+      <button class="btn btn-preset" onclick="quickSearch('유관순')">유관순</button>
+      <input type="text" id="search-input" placeholder="인물명 입력 (예: 이황, 장보고, 김정호)" value="이순신"
+             onkeydown="if(event.key==='Enter') searchPerson()" />
+      <button class="btn btn-primary" onclick="searchPerson()">이동궤적 추적</button>
+    </div>
+  </header>
+
+  <div id="main">
+    <!-- 좌측: 인물 정보 + 추출된 호칭 + 이동궤적 표 -->
+    <div id="sidebar">
+      <div id="status-bar">
+        <span id="status-text">준비 완료: 인물을 검색하면 이동 기록만 선별해 궤적을 표시합니다.</span>
+        <span id="record-count" style="font-weight:bold;">0개 거점</span>
+      </div>
+
+      <div id="person-info-box">
+        <div class="person-header-row">
+          <h2 id="person-name">이순신</h2>
+          <a id="ency-link" href="https://encykorea.aks.ac.kr/Article/Search?query=이순신" target="_blank">한국민족문화대백과 원문 ↗</a>
+        </div>
+        <p id="person-summary">인물 정보를 불러오는 중입니다...</p>
+        <div class="alias-section-title">🏷️ 스크래핑된 호칭·이명 (동일인 이동 추적 키워드)</div>
+        <div id="alias-tags"></div>
+      </div>
+
+      <div class="table-toolbar">
+        <span class="table-toolbar-title">📍 시기별 공간 이동궤적 표</span>
+        <div class="toolbar-actions">
+          <button class="btn-sm" onclick="toggleManualForm()">+ 거점 추가</button>
+          <button class="btn-sm" onclick="exportTableCSV()">📥 CSV 저장</button>
+        </div>
+      </div>
+
+      <!-- 수동 거점 추가 폼 -->
+      <div id="manual-add-form">
+        <input type="text" id="add-year" placeholder="시기 (예: 1597년)" style="width:90px;" />
+        <input type="text" id="add-place" placeholder="이동 장소 (예: 울돌목)" style="width:120px;" />
+        <input type="text" id="add-alias" placeholder="호칭 (예: 통제사)" style="width:88px;" />
+        <input type="text" id="add-desc" placeholder="이동 사유/경로 설명" style="flex:1; min-width:120px;" />
+        <button class="btn btn-primary" style="padding:5px 10px; font-size:0.78rem;" onclick="addManualEvent()">추가</button>
+      </div>
+
+      <div id="table-wrapper">
+        <table id="event-table">
+          <thead>
+            <tr>
+              <th class="col-no">순서</th>
+              <th class="col-year">시기</th>
+              <th class="col-type">이동 구분</th>
+              <th class="col-place">도착·거점지</th>
+              <th class="col-alias">호칭</th>
+              <th class="col-desc">이동 기록 원문</th>
+            </tr>
+          </thead>
+          <tbody id="event-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 우측: Leaflet 지도 -->
+    <div id="map-container">
+      <div id="map"></div>
+      <div class="map-overlay-box">
+        <div style="font-weight:bold; margin-bottom:4px;">🧭 이동궤적 범례</div>
+        <div class="legend-item"><span class="dot" style="background:#059669;"></span> 출발 기점 (출생/초기)</div>
+        <div class="legend-item"><span class="dot" style="background:#2563eb;"></span> 경유·이동 거점 (순서)</div>
+        <div class="legend-item"><span class="dot" style="background:#dc2626;"></span> 최종 도착지 (말년/순국)</div>
+        <div class="legend-item"><span style="color:#dc2626; font-weight:bold;">➤</span> 이동 방향 표시</div>
+        <button id="play-btn" class="btn btn-primary" style="width:100%; margin-top:8px; padding:6px; font-size:0.78rem;" onclick="playTrajectory()">▶ 이동궤적 재생</button>
+        <button class="btn-sm" style="width:100%; margin-top:5px;" onclick="fitAllMarkers()">전체 궤적 한눈에 보기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Leaflet 지도 JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    // =========================================================================
+    // 1. 한국사 주요 고지명 및 현대 지명 좌표 사전
+    // =========================================================================
+    const HISTORICAL_PLACES = {
+      "한성부": { modern: "서울 종로구/중구", lat: 37.5665, lng: 126.9780 },
+      "한성": { modern: "서울특별시", lat: 37.5665, lng: 126.9780 },
+      "한양": { modern: "서울특별시", lat: 37.5665, lng: 126.9780 },
+      "건천동": { modern: "서울 중구 인현동", lat: 37.5642, lng: 126.9959 },
+      "경복궁": { modern: "서울 종로구 세종로", lat: 37.5796, lng: 126.9770 },
+      "창덕궁": { modern: "서울 종로구 와룡동", lat: 37.5794, lng: 126.9910 },
+      "덕수궁": { modern: "서울 중구 정동", lat: 37.5658, lng: 126.9751 },
+      "서대문형무소": { modern: "서울 서대문구 현저동", lat: 37.5743, lng: 126.9562 },
+      "탑골공원": { modern: "서울 종로구 종로2가", lat: 37.5711, lng: 126.9883 },
+      "경교장": { modern: "서울 종로구 평동", lat: 37.5678, lng: 126.9681 },
+      "개경": { modern: "개성특별시", lat: 37.9704, lng: 126.5519 },
+      "개성": { modern: "개성특별시", lat: 37.9704, lng: 126.5519 },
+      "송도": { modern: "개성특별시", lat: 37.9704, lng: 126.5519 },
+      "평양": { modern: "평양직할시", lat: 39.0392, lng: 125.7625 },
+      "평양성": { modern: "평양직할시", lat: 39.0392, lng: 125.7625 },
+      "국내성": { modern: "중국 지린성 지안시", lat: 41.1286, lng: 126.1833 },
+      "졸본": { modern: "중국 랴오닝성 환런", lat: 41.2683, lng: 125.3578 },
+      "경주": { modern: "경북 경주시", lat: 35.8562, lng: 129.2247 },
+      "서라벌": { modern: "경북 경주시", lat: 35.8562, lng: 129.2247 },
+      "금성": { modern: "경북 경주시", lat: 35.8562, lng: 129.2247 },
+      "부여": { modern: "충남 부여군", lat: 36.2757, lng: 126.9098 },
+      "사비": { modern: "충남 부여군", lat: 36.2757, lng: 126.9098 },
+      "공주": { modern: "충남 공주시", lat: 36.4465, lng: 127.1190 },
+      "웅진": { modern: "충남 공주시", lat: 36.4465, lng: 127.1190 },
+      "아산": { modern: "충남 아산시", lat: 36.7898, lng: 127.0019 },
+      "현충사": { modern: "충남 아산시 염치읍", lat: 36.8195, lng: 127.0267 },
+      "천안": { modern: "충남 천안시", lat: 36.8151, lng: 127.1139 },
+      "병천": { modern: "충남 천안시 병천면", lat: 36.7594, lng: 127.2974 },
+      "아우내": { modern: "충남 천안시 병천면", lat: 36.7594, lng: 127.2974 },
+      "수원": { modern: "경기 수원시", lat: 37.2636, lng: 127.0286 },
+      "화성": { modern: "경기 수원시 팔달구", lat: 37.2871, lng: 127.0119 },
+      "남양주": { modern: "경기 남양주시 조안면", lat: 37.5162, lng: 127.3133 },
+      "마재": { modern: "경기 남양주시 조안면", lat: 37.5162, lng: 127.3133 },
+      "파주": { modern: "경기 파주시", lat: 37.7599, lng: 126.7802 },
+      "강화도": { modern: "인천 강화군", lat: 37.7465, lng: 126.4881 },
+      "강화": { modern: "인천 강화군", lat: 37.7465, lng: 126.4881 },
+      "인천": { modern: "인천광역시", lat: 37.4563, lng: 126.7052 },
+      "제물포": { modern: "인천 중구", lat: 37.4738, lng: 126.6216 },
+      "춘천": { modern: "강원 춘천시", lat: 37.8813, lng: 127.7298 },
+      "강릉": { modern: "강원 강릉시", lat: 37.7519, lng: 128.8761 },
+      "원주": { modern: "강원 원주시", lat: 37.3422, lng: 127.9202 },
+      "청주": { modern: "충북 청주시", lat: 36.6424, lng: 127.4890 },
+      "충주": { modern: "충북 충주시", lat: 36.9910, lng: 127.9259 },
+      "단양": { modern: "충북 단양군", lat: 36.9845, lng: 128.3655 },
+      "대전": { modern: "대전광역시", lat: 36.3504, lng: 127.3845 },
+      "홍성": { modern: "충남 홍성군", lat: 36.6012, lng: 126.6608 },
+      "예산": { modern: "충남 예산군", lat: 36.6824, lng: 126.8484 },
+      "전주": { modern: "전북 전주시", lat: 35.8242, lng: 127.1480 },
+      "남원": { modern: "전북 남원시", lat: 35.4164, lng: 127.3904 },
+      "정읍": { modern: "전북 정읍시", lat: 35.5699, lng: 126.8559 },
+      "고부": { modern: "전북 정읍시 고부면", lat: 35.6114, lng: 126.7931 },
+      "광주": { modern: "광주광역시", lat: 35.1595, lng: 126.8526 },
+      "나주": { modern: "전남 나주시", lat: 35.0158, lng: 126.7108 },
+      "목포": { modern: "전남 목포시", lat: 34.8118, lng: 126.3922 },
+      "강진": { modern: "전남 강진군", lat: 34.6421, lng: 126.7672 },
+      "다산초당": { modern: "전남 강진군 도암면", lat: 34.5882, lng: 126.7469 },
+      "해남": { modern: "전남 해남군", lat: 34.5735, lng: 126.5992 },
+      "명량": { modern: "전남 해남군 울돌목", lat: 34.5736, lng: 126.3067 },
+      "울돌목": { modern: "전남 해남·진도 해협", lat: 34.5736, lng: 126.3067 },
+      "진도": { modern: "전남 진도군", lat: 34.4868, lng: 126.2634 },
+      "완도": { modern: "전남 완도군", lat: 34.3110, lng: 126.7550 },
+      "청해진": { modern: "전남 완도군 완도읍", lat: 34.3168, lng: 126.7628 },
+      "여수": { modern: "전남 여수시", lat: 34.7604, lng: 127.6622 },
+      "전라좌수영": { modern: "전남 여수시 군자동", lat: 34.7429, lng: 127.7347 },
+      "순천": { modern: "전남 순천시", lat: 34.9506, lng: 127.4872 },
+      "보성": { modern: "전남 보성군", lat: 34.7714, lng: 127.0800 },
+      "안동": { modern: "경북 안동시", lat: 36.5684, lng: 128.7294 },
+      "도산서원": { modern: "경북 안동시 도산면", lat: 36.7275, lng: 128.8431 },
+      "예안": { modern: "경북 안동시 예안면", lat: 36.6808, lng: 128.8672 },
+      "영주": { modern: "경북 영주시", lat: 36.8057, lng: 128.6240 },
+      "상주": { modern: "경북 상주시", lat: 36.4109, lng: 128.1591 },
+      "포항": { modern: "경북 포항시", lat: 36.0190, lng: 129.3435 },
+      "장기": { modern: "경북 포항시 남구 장기면", lat: 35.8950, lng: 129.4767 },
+      "대구": { modern: "대구광역시", lat: 35.8714, lng: 128.6014 },
+      "합천": { modern: "경남 합천군", lat: 35.5667, lng: 128.1658 },
+      "진주": { modern: "경남 진주시", lat: 35.1800, lng: 128.1076 },
+      "진주성": { modern: "경남 진주시 본성동", lat: 35.1906, lng: 128.0815 },
+      "통영": { modern: "경남 통영시", lat: 34.8544, lng: 128.4332 },
+      "한산도": { modern: "경남 통영시 한산면", lat: 34.7936, lng: 128.4842 },
+      "거제": { modern: "경남 거제시", lat: 34.8806, lng: 128.6211 },
+      "옥포": { modern: "경남 거제시 옥포동", lat: 34.8925, lng: 128.6947 },
+      "남해": { modern: "경남 남해군", lat: 34.8377, lng: 127.8924 },
+      "노량": { modern: "경남 남해군 설천면 노량리", lat: 34.9431, lng: 127.8781 },
+      "사천": { modern: "경남 사천시", lat: 35.0038, lng: 128.0642 },
+      "부산": { modern: "부산광역시", lat: 35.1796, lng: 129.0756 },
+      "동래": { modern: "부산 동래구", lat: 35.2048, lng: 129.0837 },
+      "부산포": { modern: "부산 동구 좌천동", lat: 35.1333, lng: 129.0544 },
+      "울산": { modern: "울산광역시", lat: 35.5384, lng: 129.3114 },
+      "김해": { modern: "경남 김해시", lat: 35.2285, lng: 128.8894 },
+      "밀양": { modern: "경남 밀양시", lat: 35.5038, lng: 128.7464 },
+      "제주": { modern: "제주특별자치도", lat: 33.4996, lng: 126.5312 },
+      "제주도": { modern: "제주특별자치도", lat: 33.4996, lng: 126.5312 },
+      "독도": { modern: "경북 울릉군 울릉읍 독도리", lat: 37.2429, lng: 131.8643 },
+      "울릉도": { modern: "경북 울릉군", lat: 37.4844, lng: 130.9057 },
+      "백두산": { modern: "양강도 삼지연시", lat: 41.9983, lng: 128.0772 },
+      "함흥": { modern: "함경남도 함흥시", lat: 39.9183, lng: 127.5358 },
+      "의주": { modern: "평안북도 의주군", lat: 40.1994, lng: 124.5322 },
+      "해주": { modern: "황해남도 해주시", lat: 38.0406, lng: 125.7147 },
+      "상하이": { modern: "중국 상하이", lat: 31.2215, lng: 121.4748 },
+      "상해": { modern: "중국 상하이", lat: 31.2215, lng: 121.4748 },
+      "충칭": { modern: "중국 충칭", lat: 29.5630, lng: 106.5516 },
+      "중경": { modern: "중국 충칭", lat: 29.5630, lng: 106.5516 },
+      "하얼빈": { modern: "중국 헤이룽장성 하얼빈", lat: 45.7618, lng: 126.6322 },
+      "뤼순": { modern: "중국 랴오닝성 다롄 뤼순", lat: 38.8124, lng: 121.2536 },
+      "여순": { modern: "중국 랴오닝성 뤼순", lat: 38.8124, lng: 121.2536 },
+      "베이징": { modern: "중국 베이징", lat: 39.9042, lng: 116.4074 },
+      "북경": { modern: "중국 베이징", lat: 39.9042, lng: 116.4074 },
+      "난징": { modern: "중국 난징", lat: 32.0603, lng: 118.7969 },
+      "연해주": { modern: "러시아 프리모르스키", lat: 43.1155, lng: 131.8855 },
+      "블라디보스토크": { modern: "러시아 블라디보스토크", lat: 43.1155, lng: 131.8855 },
+      "간도": { modern: "중국 지린성 옌볜", lat: 42.9075, lng: 129.5089 },
+      "봉오동": { modern: "중국 지린성 투먼 봉오동", lat: 43.0583, lng: 129.7483 },
+      "청산리": { modern: "중국 지린성 허룽 청산리", lat: 42.4528, lng: 128.7653 },
+      "도쿄": { modern: "일본 도쿄", lat: 35.6762, lng: 139.6503 },
+      "동경": { modern: "일본 도쿄", lat: 35.6762, lng: 139.6503 }
+    };
+
+    const PLACE_STOPWORDS = new Set([
+      "당시", "도시", "정도", "시도", "정부", "일부", "대부분", "활동", "운동", "행동",
+      "방면", "측면", "장면", "정리", "관리", "승리", "분리", "완성", "형성", "구성",
+      "달성", "재산", "생산", "계산", "강화", "건강", "관계", "관심", "관련", "기관",
+      "장관", "비판", "판단", "이전", "이후", "당대", "시대", "시기", "사건", "역사",
+      "조선", "고려", "신라", "백제", "고구려", "대한민국", "대한제국", "일본", "중국",
+      "명나라", "청나라", "원나라", "당나라", "임진왜란", "병자호란", "자신", "그리", "우리",
+      "이곳", "저곳", "그곳", "전국", "지방", "중앙", "수도", "왕궁", "관직", "학문", "유학"
+    ]);
+
+    const EVENT_YEAR_HINTS = {
+      "임진왜란": 1592, "정유재란": 1597, "병자호란": 1636, "정묘호란": 1627,
+      "훈민정음": 1443, "갑신정변": 1884, "동학 농민 운동": 1894, "을미사변": 1895,
+      "아관파천": 1896, "을사늑약": 1905, "헤이그 특사": 1907, "경술국치": 1910,
+      "3·1 운동": 1919, "삼일운동": 1919, "봉오동 전투": 1920, "청산리 전투": 1920,
+      "윤봉길 의거": 1932, "광복": 1945
+    };
+
+    // =========================================================================
+    // 2. 이동 기록(공간 변위) 판별 규칙 — 일반 사건 제외하고 이동·거점 변화만 포착
+    // =========================================================================
+    const MOVEMENT_RULES = [
+      { type: "출생/기점", badge: "start", regex: /(태어났|출생|출신|성장했|유년기를\s*보냈)/ },
+      { type: "부임/파견", badge: "", regex: /(부임|파견|발령|제수되|임명되어.*(?:갔|향했|내려갔|올라갔)|현감으로|군수로|절도사로|통제사로|관찰사로|목사로)/ },
+      { type: "유배/이송", badge: "", regex: /(유배|귀양|적거|압송|이송|호송|투옥되|수감되|배소)/ },
+      { type: "출정/진군", badge: "", regex: /(출정|진군|출진|회군|출격|상륙|진주했|공격하기\s*위해|격퇴하기\s*위해|출동)/ },
+      { type: "망명/피신", badge: "", regex: /(망명|피신|피란|도피|탈출|잠입|은신|몸을\s*피)/ },
+      { type: "귀환/상경", badge: "", regex: /(귀국|귀환|상경|하향|낙향|돌아왔|돌아갔|복귀|소환되|풀려나)/ },
+      { type: "이동/순방", badge: "", regex: /(이동|향했|향하|건너갔|건너와|출발|도착|방문|순행|순시|유람|찾아갔|들렀|이주|이사|정착|거처를\s*옮|자리를\s*옮|머물렀)/ },
+      { type: "종점/순국", badge: "end", regex: /(전사했|순국했|처형되|사망했|별세했|눈을\s*감|생을\s*마감)/ }
+    ];
+
+    function classifyMovement(sentence) {
+      for (const rule of MOVEMENT_RULES) {
+        if (rule.regex.test(sentence)) {
+          return { type: rule.type, badge: rule.badge };
+        }
+      }
+      // "A에서 B로" 형태의 명시적 이동 조사 패턴 검사
+      if (/(?:에서|로부터)\s+[가-힣]{2,6}(?:으로|로|까지)/.test(sentence)) {
+        return { type: "경로 이동", badge: "" };
+      }
+      return null;
+    }
+
+    // =========================================================================
+    // 3. 지도 초기화 및 전역 상태
+    // =========================================================================
+    const map = L.map('map').setView([36.3, 127.8], 7);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    let layerGroup = L.layerGroup().addTo(map);
+    let currentMarkers = [];
+    let currentEvents = [];
+    let currentPersonName = "이순신";
+    let playbackTimer = null;
+    const geocodeCache = {};
+
+    function setStatus(msg, isError = false) {
+      const bar = document.getElementById('status-bar');
+      const txt = document.getElementById('status-text');
+      bar.className = isError ? 'error' : '';
+      txt.innerText = msg;
+    }
+
+    function quickSearch(name) {
+      document.getElementById('search-input').value = name;
+      searchPerson();
+    }
+
+    // =========================================================================
+    // 4. 한민족대백과 + 위키백과 스크래핑
+    // =========================================================================
+    async function fetchWithTimeout(url, timeoutMs = 4500) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, { signal: controller.signal });
+        clearTimeout(timer);
+        return res;
+      } catch (e) {
+        clearTimeout(timer);
+        throw e;
+      }
+    }
+
+    async function scrapeEncykorea(query) {
+      const searchUrl = `https://encykorea.aks.ac.kr/Article/Search?query=${encodeURIComponent(query)}`;
+      const proxies = [
+        `https://api.allorigins.win/get?url=${encodeURIComponent(searchUrl)}`,
+        `https://corsproxy.io/?${encodeURIComponent(searchUrl)}`
+      ];
+
+      for (const proxyUrl of proxies) {
+        try {
+          const res = await fetchWithTimeout(proxyUrl, 4000);
+          if (!res.ok) continue;
+          let html = proxyUrl.includes('allorigins') ? (await res.json()).contents : await res.text();
+          if (!html) continue;
+
+          const doc = new DOMParser().parseFromString(html, 'text/html');
+          const articleLink = doc.querySelector('a[href*="/Article/E"]');
+          if (articleLink) {
+            const href = articleLink.getAttribute('href');
+            const fullArticleUrl = href.startsWith('http') ? href : `https://encykorea.aks.ac.kr${href}`;
+            const detailProxy = `https://api.allorigins.win/get?url=${encodeURIComponent(fullArticleUrl)}`;
+            const detailRes = await fetchWithTimeout(detailProxy, 4000);
+            if (detailRes.ok) {
+              const detailJson = await detailRes.json();
+              const detailDoc = new DOMParser().parseFromString(detailJson.contents || '', 'text/html');
+              const bodyText = detailDoc.body ? detailDoc.body.innerText : '';
+              const metaDesc = detailDoc.querySelector('meta[name="description"]')?.content || '';
+              if (bodyText && bodyText.length > 150) {
+                return {
+                  source: '한국민족문화대백과사전',
+                  url: fullArticleUrl,
+                  text: `${metaDesc}\n${bodyText}`
+                };
+              }
+            }
+          }
+        } catch (e) {}
+      }
+      return null;
+    }
+
+    async function scrapeKoreanWiki(query) {
+      const apiUrl = `https://ko.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=extracts|info&inprop=url&explaintext=true&titles=${encodeURIComponent(query)}`;
+      const res = await fetchWithTimeout(apiUrl, 6000);
+      const data = await res.json();
+      const pages = data?.query?.pages;
+      if (!pages) return null;
+
+      const pageId = Object.keys(pages)[0];
+      if (pageId === "-1" || !pages[pageId].extract) {
+        const searchApi = `https://ko.wikipedia.org/w/api.php?action=query&format=json&origin=*&list=search&srsearch=${encodeURIComponent(query)}&srlimit=1`;
+        const sRes = await fetchWithTimeout(searchApi, 5000);
+        const sData = await sRes.json();
+        const bestTitle = sData?.query?.search?.[0]?.title;
+        if (bestTitle && bestTitle !== query) {
+          return await scrapeKoreanWiki(bestTitle);
+        }
+        return null;
+      }
+
+      return { title: pages[pageId].title, text: pages[pageId].extract };
+    }
+
+    // =========================================================================
+    // 5. 다중 호칭(자·호·시호·묘호·이명·관직) 추출기
+    // =========================================================================
+    function extractAliases(personName, text) {
+      const aliasMap = new Map();
+      const addAlias = (type, val) => {
+        const clean = val.replace(/\([^)]*\)/g, '').replace(/[^가-힣]/g, '').trim();
+        if (clean.length >= 2 && clean.length <= 8 && !PLACE_STOPWORDS.has(clean)) {
+          if (!aliasMap.has(clean)) aliasMap.set(clean, type);
+        }
+      };
+
+      addAlias('기본명', personName);
+      const intro = text.slice(0, 1500);
+
+      const patterns = [
+        { type: '자(字)', regex: /(?:^|[\s,(·])자(?:는|\s*[:：])\s*([가-힣]{2,4})/g },
+        { type: '호(號)', regex: /(?:아)?호(?:는|\s*[:：])\s*([가-힣]{2,5})/g },
+        { type: '시호(諡號)', regex: /시호(?:는|\s*[:：])\s*([가-힣]{2,4})/g },
+        { type: '묘호(廟號)', regex: /묘호(?:는|\s*[:：])\s*([가-힣]{2,3})/g },
+        { type: '아명', regex: /아명(?:은|\s*[:：])\s*([가-힣]{2,4})/g },
+        { type: '이명/개명', regex: /(?:이명|개명|초명|본명|법명|세례명)(?:은|는|\s*[:：])\s*([가-힣]{2,5})/g }
+      ];
+
+      for (const p of patterns) {
+        let m;
+        while ((m = p.regex.exec(intro)) !== null) {
+          addAlias(p.type, m[1]);
+          if (p.type === '시호(諡號)') addAlias('시호존칭', m[1] + '공');
+        }
+      }
+
+      const titleRegex = /(삼도수군통제사|전라좌도수군절도사|충녕대군|임시정부\s*주석|대한의군\s*참모중장|영의정|좌의정|우의정|대원군|대사헌|예조판서|병조판서|이조판서)/g;
+      let tm;
+      while ((tm = titleRegex.exec(text)) !== null) {
+        addAlias('직함/칭호', tm[1].replace(/\s+/g, ''));
+      }
+
+      const result = [];
+      aliasMap.forEach((type, value) => result.push({ type, value }));
+      return result;
+    }
+
+    // =========================================================================
+    // 6. 지오코딩 (역사지명 사전 + OpenStreetMap Nominatim API)
+    // =========================================================================
+    async function resolveCoordinates(placeName) {
+      if (HISTORICAL_PLACES[placeName]) return HISTORICAL_PLACES[placeName];
+      if (geocodeCache[placeName]) return geocodeCache[placeName];
+
+      try {
+        const q = `${placeName} 대한민국`;
+        const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`;
+        const res = await fetchWithTimeout(url, 3000);
+        const data = await res.json();
+        if (data && data.length > 0) {
+          const info = {
+            modern: data[0].display_name.split(',').slice(0, 2).join(' '),
+            lat: parseFloat(data[0].lat),
+            lng: parseFloat(data[0].lon)
+          };
+          geocodeCache[placeName] = info;
+          return info;
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    // 문장 내 지명 추출 헬퍼 (출발지/도착지 순서 보존)
+    function extractPlacesInOrder(sentence) {
+      const found = [];
+
+      // 1) 내장 역사지명 사전 매칭 (문장 내 등장 인덱스 순으로 정렬)
+      for (const dictPlace of Object.keys(HISTORICAL_PLACES)) {
+        const idx = sentence.indexOf(dictPlace);
+        if (idx !== -1) {
+          found.push({ place: dictPlace, index: idx });
+        }
+      }
+
+      // 2) 일반 행정/지형 지명 정규식 매칭
+      const placeRegex = /([가-힣]{2,5}(?:도|시|군|읍|면|리|성|포|진|현|부|목|주|초당|서원|궁|역|섬))(?:에서|으로부터|로|으로|에|까지)/g;
+      let pm;
+      while ((pm = placeRegex.exec(sentence)) !== null) {
+        const candidate = pm[1];
+        if (!PLACE_STOPWORDS.has(candidate) && !found.some(f => f.place === candidate)) {
+          found.push({ place: candidate, index: pm.index });
+        }
+      }
+
+      found.sort((a, b) => a.index - b.index);
+      return found.map(f => f.place);
+    }
+
+    // =========================================================================
+    // 7. 이동궤적 전용 추출 엔진 (일반 사건 제외, 공간 이동만 선별)
+    // =========================================================================
+    async function extractTrajectoryEvents(personName, aliases, fullText) {
+      const aliasValues = aliases.map(a => a.value);
+      const rawSentences = fullText
+        .replace(/\n+/g, '. ')
+        .split(/(?<=[.!?])\s+/)
+        .map(s => s.trim())
+        .filter(s => s.length >= 12 && s.length <= 260);
+
+      const candidates = [];
+      let lastKnownYear = null;
+
+      for (const sentence of rawSentences) {
+        // 연도 파악 (연도 흐름 추적용으로 먼저 계산)
+        let yearStr = null;
+        let sortYear = null;
+
+        const bcMatch = sentence.match(/기원전\s*(\d{1,4})년/);
+        const adMatch = sentence.match(/(\d{3,4})년(?:\s*(\d{1,2})월)?/);
+
+        if (bcMatch) {
+          sortYear = -parseInt(bcMatch[1], 10);
+          yearStr = `기원전 ${bcMatch[1]}년`;
+          lastKnownYear = sortYear;
+        } else if (adMatch) {
+          sortYear = parseInt(adMatch[1], 10);
+          yearStr = adMatch[2] ? `${adMatch[1]}년 ${adMatch[2]}월` : `${adMatch[1]}년`;
+          lastKnownYear = sortYear;
+        } else {
+          for (const [evKey, evYr] of Object.entries(EVENT_YEAR_HINTS)) {
+            if (sentence.includes(evKey)) {
+              sortYear = evYr;
+              yearStr = `${evYr}년경`;
+              lastKnownYear = sortYear;
+              break;
+            }
+          }
+        }
+
+        // ★ 핵심 필터: 공간 이동 기록인지 판별 (일반 역사 사건은 여기서 필터링)
+        const moveInfo = classifyMovement(sentence);
+        if (!moveInfo) continue;
+
+        // 문장에서 이동한 지명들 추출
+        const places = extractPlacesInOrder(sentence);
+        if (places.length === 0) continue;
+
+        // 탐지된 호칭 확인
+        let detectedAlias = personName;
+        for (const av of aliasValues) {
+          if (sentence.includes(av)) {
+            detectedAlias = av;
+            break;
+          }
+        }
+
+        if (!yearStr) {
+          sortYear = lastKnownYear || 9999;
+          yearStr = lastKnownYear ? `${lastKnownYear}년경` : "연대 미상";
+        }
+
+        // 한 문장에 '출발지 -> 도착지' 2개 지명이 연속 등장하면 궤적 순서대로 등록
+        const targetPlaces = places.slice(0, 2);
+        targetPlaces.forEach((pl, idx) => {
+          const isOrigin = targetPlaces.length > 1 && idx === 0;
+          candidates.push({
+            year: yearStr,
+            sortYear: sortYear + idx * 0.01,
+            moveType: isOrigin ? "출발지" : moveInfo.type,
+            badgeClass: isOrigin ? "" : moveInfo.badge,
+            placeName: pl,
+            aliasUsed: detectedAlias,
+            description: sentence.replace(/\[\d+\]/g, '')
+          });
+        });
+      }
+
+      // 시간순 정렬
+      candidates.sort((a, b) => a.sortYear - b.sortYear);
+
+      // ★ 궤적 정제: 제자리 연속 중복(A -> A)은 제거하고 실제 위치 이동(A -> B -> A)만 연결
+      const trajectory = [];
+      let lastPlaceKey = null;
+
+      for (const item of candidates) {
+        const geo = await resolveCoordinates(item.placeName);
+        if (!geo) continue;
+
+        const coordKey = `${geo.lat.toFixed(3)}_${geo.lng.toFixed(3)}`;
+        // 직전 거점과 같은 좌표면 이동이 아니므로 스킵 (단, 다른 곳 갔다가 돌아온 A -> B -> A는 유지)
+        if (lastPlaceKey === coordKey) continue;
+
+        lastPlaceKey = coordKey;
+        trajectory.push({
+          ...item,
+          modernPlace: geo.modern,
+          lat: geo.lat,
+          lng: geo.lng
+        });
+
+        if (trajectory.length >= 18) break;
+      }
+
+      // 첫 번째 거점과 마지막 거점 배지 강조
+      if (trajectory.length > 0) {
+        trajectory[0].badgeClass = "start";
+        if (trajectory.length > 1) {
+          trajectory[trajectory.length - 1].badgeClass = "end";
+        }
+      }
+
+      return trajectory;
+    }
+
+    // =========================================================================
+    // 8. 지도 이동궤적 렌더링 (번호 마커 + 경로선 + 방향 화살표)
+    // =========================================================================
+    function getBearingDeg(lat1, lng1, lat2, lng2) {
+      const dy = lat2 - lat1;
+      const dx = (lng2 - lng1) * Math.cos(((lat1 + lat2) * Math.PI) / 360);
+      // CSS rotate 기준 (0deg = 오른쪽/동쪽 ➤)
+      return (Math.atan2(-dy, dx) * 180) / Math.PI;
+    }
+
+    function renderAll(personName, summary, encyUrl, aliases, events) {
+      stopPlayback();
+      currentPersonName = personName;
+      currentEvents = events;
+
+      document.getElementById('person-name').innerText = personName;
+      document.getElementById('person-summary').innerText = summary;
+      document.getElementById('ency-link').href = encyUrl;
+
+      // 추출된 호칭 배지
+      const aliasContainer = document.getElementById('alias-tags');
+      aliasContainer.innerHTML = '';
+      aliases.forEach(a => {
+        const tag = document.createElement('span');
+        tag.className = 'alias-tag';
+        tag.innerHTML = `<span>[${a.type}]</span>${a.value}`;
+        aliasContainer.appendChild(tag);
+      });
+
+      const tbody = document.getElementById('event-tbody');
+      tbody.innerHTML = '';
+      layerGroup.clearLayers();
+      currentMarkers = [];
+      const latlngs = [];
+
+      document.getElementById('record-count').innerText = `이동 거점 ${events.length}곳`;
+
+      if (events.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:20px; color:#64748b;">
+          추출 가능한 공간 이동 기록이 부족합니다.<br>상단 <b>[+ 거점 추가]</b> 버튼으로 이동 경로를 직접 추가할 수 있습니다.
+        </td></tr>`;
+        return;
+      }
+
+      events.forEach((ev, idx) => {
+        const coord = [ev.lat, ev.lng];
+        latlngs.push(coord);
+
+        let markerClass = 'custom-num-marker';
+        if (ev.badgeClass === 'start') markerClass += ' start';
+        else if (ev.badgeClass === 'end') markerClass += ' end';
+
+        const icon = L.divIcon({
+          className: markerClass,
+          html: `${idx + 1}`,
+          iconSize: [26, 26],
+          iconAnchor: [13, 13]
+        });
+
+        const marker = L.marker(coord, { icon }).addTo(layerGroup)
+          .bindPopup(`
+            <div style="min-width:210px; line-height:1.45;">
+              <div style="font-weight:bold; color:#1d4ed8; font-size:0.95rem;">
+                [${idx + 1}번째 거점] ${ev.year} — ${ev.placeName}
+              </div>
+              <div style="font-size:0.78rem; color:#047857; margin:2px 0 5px 0;">
+                📍 현대 위치: ${ev.modernPlace} (${ev.moveType})
+              </div>
+              <div style="font-size:0.78rem; background:#f1f5f9; padding:3px 6px; border-radius:4px; margin-bottom:5px;">
+                🏷️ 본문 호칭: <b>${ev.aliasUsed}</b>
+              </div>
+              <div style="font-size:0.82rem; color:#1e293b;">${ev.description}</div>
+            </div>
+          `);
+
+        currentMarkers.push(marker);
+
+        // 표(Table) 행 생성
+        const tr = document.createElement('tr');
+        tr.id = `row-${idx}`;
+        tr.innerHTML = `
+          <td class="col-no">${idx + 1}</td>
+          <td class="col-year">${ev.year}</td>
+          <td class="col-type"><span class="move-badge ${ev.badgeClass}">${ev.moveType}</span></td>
+          <td class="col-place">${ev.placeName}<br><span style="font-weight:normal; font-size:0.72rem; color:#64748b;">(${ev.modernPlace})</span></td>
+          <td class="col-alias"><span class="mini-alias">${ev.aliasUsed}</span></td>
+          <td class="col-desc">${ev.description}</td>
+        `;
+        tr.onclick = () => focusStep(idx);
+        tbody.appendChild(tr);
+      });
+
+      // 이동궤적 폴리라인 및 구간별 방향 화살표(➤) 그리기
+      if (latlngs.length > 1) {
+        L.polyline(latlngs, {
+          color: '#ef4444',
+          weight: 3.5,
+          opacity: 0.85
+        }).addTo(layerGroup);
+
+        for (let i = 0; i < latlngs.length - 1; i++) {
+          const [lat1, lng1] = latlngs[i];
+          const [lat2, lng2] = latlngs[i + 1];
+          const midLat = (lat1 + lat2) / 2;
+          const midLng = (lng1 + lng2) / 2;
+          const deg = getBearingDeg(lat1, lng1, lat2, lng2);
+
+          const arrowIcon = L.divIcon({
+            className: 'arrow-icon',
+            html: `<div style="transform: rotate(${deg}deg);">➤</div>`,
+            iconSize: [18, 18],
+            iconAnchor: [9, 9]
+          });
+          L.marker([midLat, midLng], { icon: arrowIcon, interactive: false }).addTo(layerGroup);
+        }
+      }
+
+      fitAllMarkers();
+    }
+
+    function focusStep(idx) {
+      if (!currentEvents[idx]) return;
+      document.querySelectorAll('#event-tbody tr').forEach(r => r.classList.remove('active-row'));
+      const activeTr = document.getElementById(`row-${idx}`);
+      if (activeTr) {
+        activeTr.classList.add('active-row');
+        activeTr.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+      const ev = currentEvents[idx];
+      map.flyTo([ev.lat, ev.lng], 9, { duration: 0.8 });
+      if (currentMarkers[idx]) currentMarkers[idx].openPopup();
+    }
+
+    function fitAllMarkers() {
+      if (currentEvents.length === 0) return;
+      const bounds = L.latLngBounds(currentEvents.map(e => [e.lat, e.lng]));
+      map.fitBounds(bounds, { padding: [45, 45], maxZoom: 10 });
+    }
+
+    // 이동궤적 시간순 애니메이션 재생
+    function stopPlayback() {
+      if (playbackTimer) {
+        clearInterval(playbackTimer);
+        playbackTimer = null;
+      }
+      const btn = document.getElementById('play-btn');
+      if (btn) btn.innerText = '▶ 이동궤적 재생';
+    }
+
+    function playTrajectory() {
+      if (currentEvents.length === 0) return;
+      if (playbackTimer) {
+        stopPlayback();
+        return;
+      }
+      const btn = document.getElementById('play-btn');
+      btn.innerText = '⏹ 재생 중지';
+
+      let step = 0;
+      focusStep(step);
+      playbackTimer = setInterval(() => {
+        step++;
+        if (step >= currentEvents.length) {
+          stopPlayback();
+          fitAllMarkers();
+          return;
+        }
+        focusStep(step);
+      }, 1600);
+    }
+
+    // =========================================================================
+    // 9. 메인 검색 실행
+    // =========================================================================
+    async function searchPerson() {
+      const query = document.getElementById('search-input').value.trim();
+      if (!query) {
+        alert('검색할 역사 인물 이름을 입력해주세요.');
+        return;
+      }
+
+      stopPlayback();
+      setStatus(`⏳ [1/3] '${query}' 한민족대백과 및 백과 데이터 스크래핑 중...`);
+      document.getElementById('person-name').innerText = `${query} (궤적 분석 중...)`;
+      document.getElementById('person-summary').innerText = '호칭과 공간 이동 기록을 추출하고 있습니다...';
+
+      try {
+        const [encyRes, wikiRes] = await Promise.allSettled([
+          scrapeEncykorea(query),
+          scrapeKoreanWiki(query)
+        ]);
+
+        const encyData = encyRes.status === 'fulfilled' ? encyRes.value : null;
+        const wikiData = wikiRes.status === 'fulfilled' ? wikiRes.value : null;
+
+        let combinedText = '';
+        let encyUrl = `https://encykorea.aks.ac.kr/Article/Search?query=${encodeURIComponent(query)}`;
+        let sourceLabel = '';
+
+        if (encyData) {
+          combinedText += encyData.text + '\n';
+          encyUrl = encyData.url;
+          sourceLabel += '한국민족문화대백과사전';
+        }
+        if (wikiData) {
+          combinedText += wikiData.text;
+          sourceLabel += sourceLabel ? ' + 위키백과' : '백과사전(한민족대백과 연동)';
+        }
+
+        if (!combinedText.trim()) {
+          setStatus(`❌ '${query}' 문서를 찾지 못했습니다. 정확한 인물명을 입력해주세요.`, true);
+          return;
+        }
+
+        setStatus(`⏳ [2/3] '${query}'의 다중 호칭(자·호·시호·이명) 추출 중...`);
+        const aliases = extractAliases(query, combinedText);
+
+        setStatus(`⏳ [3/3] 이동 기록 필터링 및 지도 궤적 생성 중...`);
+        const events = await extractTrajectoryEvents(query, aliases, combinedText);
+
+        const summarySentences = combinedText
+          .replace(/\n+/g, ' ')
+          .split(/(?<=[.!?])\s+/)
+          .filter(s => s.length > 15)
+          .slice(0, 2)
+          .join(' ');
+
+        renderAll(query, summarySentences || `${query}의 공간 이동궤적 데이터`, encyUrl, aliases, events);
+        setStatus(`✅ 완료 (${sourceLabel}) — 호칭 ${aliases.length}개, 이동 거점 ${events.length}곳 연결됨`);
+      } catch (err) {
+        console.error(err);
+        setStatus(`⚠️ 오류 발생: ${err.message}`, true);
+      }
+    }
+
+    // =========================================================================
+    // 10. 수동 거점 추가 및 CSV 다운로드
+    // =========================================================================
+    function toggleManualForm() {
+      const form = document.getElementById('manual-add-form');
+      form.style.display = form.style.display === 'flex' ? 'none' : 'flex';
+    }
+
+    async function addManualEvent() {
+      const year = document.getElementById('add-year').value.trim() || '시기 미상';
+      const place = document.getElementById('add-place').value.trim();
+      const alias = document.getElementById('add-alias').value.trim() || currentPersonName;
+      const desc = document.getElementById('add-desc').value.trim() || `${place}(으)로 이동`;
+
+      if (!place) {
+        alert('이동한 장소명을 입력해주세요.');
+        return;
+      }
+
+      setStatus(`⏳ '${place}' 좌표 검색 중...`);
+      const geo = await resolveCoordinates(place);
+      if (!geo) {
+        setStatus(`❌ '${place}'의 지리 좌표를 찾을 수 없습니다.`, true);
+        return;
+      }
+
+      const yearNum = parseInt(year.replace(/[^0-9]/g, ''), 10) || 9999;
+      currentEvents.push({
+        year,
+        sortYear: yearNum,
+        moveType: "수동 이동",
+        badgeClass: "",
+        placeName: place,
+        modernPlace: geo.modern,
+        aliasUsed: alias,
+        description: desc,
+        lat: geo.lat,
+        lng: geo.lng
+      });
+      currentEvents.sort((a, b) => a.sortYear - b.sortYear);
+
+      const aliases = Array.from(document.querySelectorAll('.alias-tag')).map(el => {
+        const text = el.innerText;
+        const m = text.match(/^\[(.*?)\](.*)$/);
+        return m ? { type: m[1], value: m[2] } : { type: '호칭', value: text };
+      });
+
+      renderAll(
+        currentPersonName,
+        document.getElementById('person-summary').innerText,
+        document.getElementById('ency-link').href,
+        aliases,
+        currentEvents
+      );
+      setStatus(`✅ '${place}' 거점이 이동궤적에 추가되었습니다.`);
+      document.getElementById('add-year').value = '';
+      document.getElementById('add-place').value = '';
+      document.getElementById('add-desc').value = '';
+    }
+
+    function exportTableCSV() {
+      if (currentEvents.length === 0) {
+        alert('저장할 데이터가 없습니다.');
+        return;
+      }
+      const headers = ['순서', '인물', '시기', '이동구분', '거점지명', '현대위치', '적용호칭', '위도', '경도', '이동내용'];
+      const rows = currentEvents.map((ev, i) => [
+        i + 1,
+        currentPersonName,
+        ev.year,
+        ev.moveType,
+        ev.placeName,
+        ev.modernPlace,
+        ev.aliasUsed,
+        ev.lat,
+        ev.lng,
+        `"${ev.description.replace(/"/g, '""')}"`
+      ]);
+
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${currentPersonName}_이동궤적.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      searchPerson();
+    });
+  </script>
+</body>
+</html>
