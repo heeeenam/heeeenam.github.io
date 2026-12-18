@@ -29,11 +29,11 @@
 
 | *exister* PCA |
 | :---: |
-| <img width="2268" height="1260" alt="table_exister 한글없음" src="https://github.com/user-attachments/assets/6abc81bf-5bcc-4f58-a038-aa7653fd788e" /> |
+| <img width="2929" height="2217" alt="pca_exister 그래프" src="https://github.com/user-attachments/assets/3660dbfa-7497-45c0-ab60-7fc4aad09b38" /> |
 
 | *être* PCA |
 | :---: |
-| <img width="2268" height="1261" alt="table_etre 한글없음" src="https://github.com/user-attachments/assets/2c07f52e-823b-4957-88e2-f642c469346b" /> |
+| <img width="2914" height="2217" alt="pca_etre 그래프" src="https://github.com/user-attachments/assets/743c8521-9fac-47e6-8142-0dae5dde0d2a" /> |
 
 ## 진행과정
 ![슬라이드 3](./슬라이드%20이미지/3.png)
