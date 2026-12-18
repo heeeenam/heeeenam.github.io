@@ -21,7 +21,7 @@
 ## 주요 시각화
 | *exister* 연관어 표 | *être* 연관어 표 |
 | :---: | :---: |
-| ![exister table](./outputs/table_exister_ko.png) | ![etre table](./outputs/table_etre_ko.png) |
+| <img width="2501" height="1583" alt="table_exister_ko 번역포함 표" src="https://github.com/user-attachments/assets/9a06347a-3c31-4693-a810-d3cc7b14c719" /> | ![etre table](./outputs/table_etre_ko.png) |
 
 | *exister* PCA | *être* PCA |
 | :---: | :---: |
