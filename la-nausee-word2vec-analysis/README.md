@@ -21,8 +21,10 @@
 ## 주요 시각화
 | *exister* 연관어 표 | *être* 연관어 표 |
 | :---: | :---: |
-| <img width="2501" height="1583" alt="table_exister_ko 번역포함 표" src="https://github.com/user-attachments/assets/9a06347a-3c31-4693-a810-d3cc7b14c719" /> | ![etre table](./outputs/table_etre_ko.png) |
+| <img width="2501" height="1583" alt="table_exister_ko 번역포함 표" src="https://github.com/user-attachments/assets/9a06347a-3c31-4693-a810-d3cc7b14c719" /> |
+| <img width="2501" height="1584" alt="table_etre_ko 번역포함 표" src="https://github.com/user-attachments/assets/dfeb345b-fd49-4208-9519-fa30976933d4" /> |
 
 | *exister* PCA | *être* PCA |
 | :---: | :---: |
-| ![exister pca](./outputs/pca_exister.png) | ![etre pca](./outputs/pca_etre.png) |
+| <img width="2268" height="1260" alt="table_exister 한글없음" src="https://github.com/user-attachments/assets/6abc81bf-5bcc-4f58-a038-aa7653fd788e" /> |
+| <img width="2268" height="1261" alt="table_etre 한글없음" src="https://github.com/user-attachments/assets/2c07f52e-823b-4957-88e2-f642c469346b" /> |
