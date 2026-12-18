@@ -36,7 +36,6 @@
 | <img width="2268" height="1261" alt="table_etre 한글없음" src="https://github.com/user-attachments/assets/2c07f52e-823b-4957-88e2-f642c469346b" /> |
 
 ## 진행과정
-![슬라이드 1](./슬라이드1.PNG)
 ![슬라이드 2](./슬라이드2.PNG)
 ![슬라이드 3](./슬라이드3.PNG)
 ![슬라이드 4](./슬라이드4.PNG)
