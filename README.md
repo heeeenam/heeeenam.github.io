@@ -1,6 +1,8 @@
 # 📖 *La Nausée* 속 *exister*와 *être* Word2Vec 분석 (중간발표)
 
 - **작품 / 작가:** *La Nausée* / Jean-Paul Sartre
+- **기획의도
+- ![슬라이드 2](./슬라이드2.PNG)
 - **목적:** 원문 추출·전처리, Word2Vec 연관어 및 PCA 시각화, 4단계 한계 분석·선별 문장(10·57·60·76번) 독해 및 중간발표 피드백용 수정 과제 정리
 - **발표 자료:** [중간발표 PPT](./docs/Sartre_La_Nausee_exister_etre_Midterm_Presentation.pptx) · [중간보고서](./docs/midterm_report.md)
 
@@ -36,7 +38,6 @@
 | <img width="2268" height="1261" alt="table_etre 한글없음" src="https://github.com/user-attachments/assets/2c07f52e-823b-4957-88e2-f642c469346b" /> |
 
 ## 진행과정
-![슬라이드 2](./슬라이드2.PNG)
 ![슬라이드 3](./슬라이드3.PNG)
 ![슬라이드 4](./슬라이드4.PNG)
 ![슬라이드 5](./슬라이드5.PNG)
