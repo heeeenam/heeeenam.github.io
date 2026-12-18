@@ -19,9 +19,11 @@
 4. **한계 및 추가 독해:** 전처리 잔재·PCA 라벨 겹침 점검, 10·57·60·76번 문장 직접 해석, 수정 방향 도출
 
 ## 주요 시각화
-| *exister* 연관어 표 | *être* 연관어 표 |
-| :---: | :---: |
+| *exister* 연관어 표 | 
+| :---: |
 | <img width="2501" height="1583" alt="table_exister_ko 번역포함 표" src="https://github.com/user-attachments/assets/9a06347a-3c31-4693-a810-d3cc7b14c719" /> |
+| *être* 연관어 표 |
+| :---: |
 | <img width="2501" height="1584" alt="table_etre_ko 번역포함 표" src="https://github.com/user-attachments/assets/dfeb345b-fd49-4208-9519-fa30976933d4" /> |
 
 | *exister* PCA | *être* PCA |
